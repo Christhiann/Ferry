@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerryBot MVP - Dashboard Gerencial</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffebe8; /* Fundo diferente para distinguir a versão Admin */
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 12px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s;
+        }
+        .btn-action {
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="text-center mb-8 p-4 bg-red-100 rounded-lg border-red-300 border-2">
+            <h1 class="text-4xl font-extrabold text-red-800 flex items-center justify-center">
+                <span class="mr-3 text-5xl">⚠️</span> DASHBOARD GERENCIAL (ADMIN)
+            </h1>
+            <p class="text-red-600 mt-2">Controle Operacional e Indicadores Chave (KPIs)</p>
+        </header>
+
+        <!-- Seção 2: Dashboard de Status (Visão Gerencial) -->
+        <div class="mb-12 p-6 card">
+            <h2 class="text-2xl font-bold text-blue-600 mb-4 border-b pb-2">1. Status Operacional das 4 Embarcações</h2>
+            <div id="statusFerries" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Ferries serão renderizados aqui -->
+            </div>
+            <p class="text-xs text-gray-500 mt-4">* Atualização em tempo real (simulada) do status de cada balsa.</p>
+        </div>
+
+        <!-- Seção 3: Dashboard Gerencial Simplificado (MVP) -->
+        <div class="p-6 card">
+            <h2 class="text-2xl font-bold text-blue-600 mb-4 border-b pb-2">2. Controle Administrativo e KPIs</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                
+                <div class="md:col-span-2 space-y-4">
+                    <h3 class="font-bold text-gray-800 mb-2">Indicadores Chave (KPIs)</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-3 bg-indigo-50 rounded-lg border border-indigo-200">
+                            <p class="text-xs text-indigo-600 font-semibold">Utilização Média (HOJE)</p>
+                            <p id="kpiUtilizacao" class="text-2xl font-bold text-indigo-800">--</p>
+                        </div>
+                        <div class="p-3 bg-red-50 rounded-lg border border-red-200">
+                            <p class="text-xs text-red-600 font-semibold">Falhas Não Programadas (Semana)</p>
+                            <p id="kpiFalhas" class="text-2xl font-bold text-red-800">2 Ocorrências</p>
+                        </div>
+                        <div class="p-3 bg-green-50 rounded-lg border border-green-200">
+                            <p class="text-xs text-green-600 font-semibold">Tempo Médio Espera (Sem Reserva)</p>
+                            <p id="kpiMediaEspera" class="text-xl font-bold text-green-800">~20 min</p>
+                        </div>
+                        <div class="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                            <p class="text-xs text-yellow-600 font-semibold">Maior Fila Ativa</p>
+                            <p id="kpiMaiorFila" class="text-xl font-bold text-yellow-800">--</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controle de Manutenção (Ação Gerencial) -->
+                <div class="md:col-span-1 space-y-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <h3 class="font-bold text-gray-800 mb-2">Controle de Status/Manutenção</h3>
+                    <select id="ferryAlvo" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 text-sm">
+                        <option value="Ferry 1">Ferry 1</option>
+                        <option value="Ferry 2">Ferry 2</option>
+                        <option value="Ferry 3">Ferry 3</option>
+                        <option value="Ferry 4">Ferry 4</option>
+                    </select>
+                    <button onclick="mudarStatus('MANUTENCAO')" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 text-sm btn-action">
+                        Marcar como "Falha/Manutenção"
+                    </button>
+                    <button onclick="mudarStatus('OPERANDO')" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 text-sm btn-action">
+                        Marcar como "Operando Normal"
+                    </button>
+                    <button onclick="mudarStatus('ATRASADO')" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 text-sm btn-action">
+                        Marcar como "Atrasado"
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+    <div id="customModal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center hidden">
+        <div class="card p-6 w-11/12 max-w-sm">
+            <h3 id="modalTitle" class="text-xl font-bold mb-3 text-blue-700"></h3>
+            <p id="modalMessage" class="text-gray-700 mb-4"></p>
+            <button onclick="closeModal()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 rounded-lg transition duration-200 btn-action">
+                Fechar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        
+        let ferrys = [
+            { nome: 'Ferry 1', status: 'OPERANDO', fila: 15, capacidade: 50 },
+            { nome: 'Ferry 2', status: 'OPERANDO', fila: 45, capacidade: 50 },
+            { nome: 'Ferry 3', status: 'ATRASADO', fila: 30, capacidade: 50 },
+            { nome: 'Ferry 4', status: 'OPERANDO', fila: 20, capacidade: 50 },
+        ];
+        
+        function getStatusClasses(status) {
+            switch (status) {
+                case 'OPERANDO':
+                    return 'bg-green-100 text-green-800 border-green-300';
+                case 'ATRASADO':
+                    return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+                case 'MANUTENCAO':
+                    return 'bg-red-100 text-red-800 border-red-300';
+                default:
+                    return 'bg-gray-100 text-gray-800 border-gray-300';
+            }
+        }
+
+        function renderKPIs() {
+            // Calcula KPIs com base nos dados atuais
+            const totalFila = ferrys.reduce((sum, f) => sum + f.fila, 0);
+            const totalCapacidade = ferrys.reduce((sum, f) => sum + f.capacidade, 0);
+            
+            const utilizacao = totalCapacidade > 0 ? ((totalFila / totalCapacidade) * 100).toFixed(1) : 0;
+            
+            const maiorFila = ferrys.reduce((max, ferry) => ferry.fila > max.fila ? ferry : max, { fila: -1, nome: 'N/A' });
+
+            document.getElementById('kpiUtilizacao').textContent = `${utilizacao}%`;
+            document.getElementById('kpiMaiorFila').textContent = `${maiorFila.nome} (${maiorFila.fila} veículos)`;
+        }
+
+        function renderFerries() {
+            const container = document.getElementById('statusFerries');
+            if (!container) return; 
+
+            container.innerHTML = ferrys.map(ferry => `
+                <div class="card p-4 border ${getStatusClasses(ferry.status)}">
+                    <div class="text-lg font-bold">${ferry.nome}</div>
+                    <div class="text-sm font-semibold mt-1">Status: ${ferry.status}</div>
+                    <div class="text-xs mt-1">Fila Atual: ${ferry.fila} veículos</div>
+                    <div class="text-xs">Vagas Livres: ${ferry.capacidade - ferry.fila}</div>
+                </div>
+            `).join('');
+
+            renderKPIs(); 
+        }
+        
+        
+        function showModal(title, message) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('customModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').classList.add('hidden');
+        }
+
+        // Simula a ação do Gestor
+        function mudarStatus(novoStatus) {
+            const nomeFerry = document.getElementById('ferryAlvo').value;
+            const ferryIndex = ferrys.findIndex(f => f.nome === nomeFerry);
+            let modalTitle = '';
+            let modalMessage = '';
+
+            if (ferryIndex !== -1) {
+                const statusAnterior = ferrys[ferryIndex].status;
+                ferrys[ferryIndex].status = novoStatus;
+                
+                if (novoStatus === 'MANUTENCAO') {
+                    // Ao entrar em manutenção, a fila é realocada (simulação: zera a fila)
+                    ferrys[ferryIndex].fila = 0;
+                    modalTitle = '🚢 Status Atualizado: MANUTENÇÃO';
+                    modalMessage = `O ${nomeFerry} foi marcado como ${novoStatus}. A fila foi zerada. Usuários reservados serão notificados automaticamente.`;
+                }
+                if (novoStatus === 'OPERANDO' && statusAnterior !== 'OPERANDO') {
+                    // Ao voltar a operar, gera uma nova fila simulada
+                    ferrys[ferryIndex].fila = Math.floor(Math.random() * 20) + 10; 
+                    modalTitle = '✅ Status Atualizado: OPERANDO';
+                    modalMessage = `O ${nomeFerry} voltou a operar normalmente. Uma nova fila simulada foi iniciada.`;
+                } 
+                if (novoStatus === 'ATRASADO' && statusAnterior !== 'ATRASADO') {
+                    // Ao atrasar, simula um aumento na fila atual
+                    ferrys[ferryIndex].fila += 15;
+                    modalTitle = '⚠️ Status Atualizado: ATRASADO';
+                    modalMessage = `O ${nomeFerry} está atrasado. Foi simulado um aumento de 15 veículos na fila. Usuários reservados receberão alerta.`;
+                } else if (novoStatus === 'OPERANDO') {
+                     modalTitle = 'ℹ️ Status: OPERANDO';
+                     modalMessage = `O ${nomeFerry} está operando. Status confirmado.`;
+                }
+                
+                
+                renderFerries();
+                showModal(modalTitle, modalMessage);
+            }
+        }
+        
+       
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFerries();
+        });
+    </script>
+</body>
+</html>

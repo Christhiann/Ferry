@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FerryBot MVP - Sistema de Reserva e Status</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3ffef; 
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 12px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s;
+        }
+        .btn-action {
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px -3px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-blue-800 flex items-center justify-center">
+                <span class="mr-3 text-5xl">⛴️</span> FerryBot - MVP (Interface do Usuário)
+            </h1>
+            <p class="text-gray-600 mt-2">Simulação de Reserva e Acompanhamento de Status em São Luís</p>
+        </header>
+
+        <!-- Seção 1: Módulo de Reserva (Usuário) -->
+        <div class="mb-12 p-6 card">
+            <h2 class="text-2xl font-bold text-blue-600 mb-4 border-b pb-2">1. Módulo de Reserva Otimizada</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- Entrada de Dados -->
+                <div class="md:col-span-1 space-y-4">
+                    <label class="block">
+                        <span class="text-gray-700 font-semibold">Tipo de Veículo:</span>
+                        <select id="tipoVeiculo" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                            <option value="carro">Carro de Passeio (80%)</option>
+                            <option value="caminhao">Caminhão (20%)</option>
+                        </select>
+                    </label>
+
+                    <label class="block">
+                        <span class="text-gray-700 font-semibold">Horário Desejado:</span>
+                        <select id="horarioDesejado" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2">
+                            <option value="7:00">7:00 (Pico - Espera Base: 90 min)</option>
+                            <option value="10:00">10:00 (Normal - Espera Base: 20 min)</option>
+                            <option value="17:00">17:00 (Pico - Espera Base: 90 min)</option>
+                            <option value="20:00">20:00 (Normal - Espera Base: 20 min)</option>
+                        </select>
+                    </label>
+
+                    <button onclick="simularReserva()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition duration-200 shadow-lg btn-action">
+                        Buscar Vagas Otimizadas
+                    </button>
+                    <button onclick="limparResultado()" class="w-full bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition duration-200 shadow-lg btn-action">
+                        Limpar
+                    </button>
+                </div>
+                
+                
+                <div class="md:col-span-2 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <h3 class="font-bold text-blue-800 mb-2">Resultado da Reserva Otimizada (Simulação)</h3>
+                    <p class="text-sm text-gray-600 mb-3">O sistema aplica a política **'Menor Fila'** (ganho da TICs) para sugerir o melhor embarque, demonstrando a economia de tempo:</p>
+                    <div id="resultadoReserva" class="text-lg font-semibold text-gray-800">
+                        Aguardando busca de vagas...
+                    </div>
+                    <div id="statusNotificacao" class="mt-3 p-2 bg-yellow-100 text-yellow-800 border border-yellow-300 rounded-md hidden">
+                        🔔 **Notificação Ativa:** Você será avisado em caso de atraso ou indisponibilidade!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seção 2: Dashboard de Status (Transparência ao Usuário) -->
+        <div class="p-6 card">
+            <h2 class="text-2xl font-bold text-blue-600 mb-4 border-b pb-2">2. Status Operacional das 4 Embarcações</h2>
+            <div id="statusFerries" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+               
+            </div>
+            <p class="text-xs text-gray-500 mt-4">* Atualização em tempo real (simulada) do status de cada balsa.</p>
+        </div>
+    </div>
+
+    
+    <div id="customModal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center hidden">
+        <div class="card p-6 w-11/12 max-w-sm">
+            <h3 id="modalTitle" class="text-xl font-bold mb-3 text-blue-700"></h3>
+            <p id="modalMessage" class="text-gray-700 mb-4"></p>
+            <button onclick="closeModal()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 rounded-lg transition duration-200 btn-action">
+                Fechar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- DADOS E ESTADO SIMULADO ---
+        // Para manter o estado compartilhado, os dados de base estão em ambos os arquivos
+        let ferrys = [
+            { nome: 'Ferry 1', status: 'OPERANDO', fila: 15, capacidade: 50 },
+            { nome: 'Ferry 2', status: 'OPERANDO', fila: 45, capacidade: 50 },
+            { nome: 'Ferry 3', status: 'ATRASADO', fila: 30, capacidade: 50 },
+            { nome: 'Ferry 4', status: 'OPERANDO', fila: 20, capacidade: 50 },
+        ];
+        
+        const TEMPO_EMBARQUE_POR_VEICULO = 15 / 60; // 0.25 minutos
+        const TEMPOS_BASE_ESPERA = {
+            '7:00': 90, 
+            '10:00': 20, 
+            '17:00': 90, 
+            '20:00': 20 
+        };
+        const FATOR_REDUCAO_ESPERA = 0.6; 
+
+        function getStatusClasses(status) {
+            switch (status) {
+                case 'OPERANDO':
+                    return 'bg-green-100 text-green-800 border-green-300';
+                case 'ATRASADO':
+                    return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+                case 'MANUTENCAO':
+                    return 'bg-red-100 text-red-800 border-red-300';
+                default:
+                    return 'bg-gray-100 text-gray-800 border-gray-300';
+            }
+        }
+
+        function renderFerries() {
+            const container = document.getElementById('statusFerries');
+            if (!container) return; 
+            
+            container.innerHTML = ferrys.map(ferry => `
+                <div class="card p-4 border ${getStatusClasses(ferry.status)}">
+                    <div class="text-lg font-bold">${ferry.nome}</div>
+                    <div class="text-sm font-semibold mt-1">Status: ${ferry.status}</div>
+                    <div class="text-xs mt-1">Fila Atual: ${ferry.fila} veículos</div>
+                    <div class="text-xs">Vagas Livres: ${ferry.capacidade - ferry.fila}</div>
+                </div>
+            `).join('');
+        }
+
+        // Simula o benefício da TICs: escolhe a balsa com a menor fila ativa
+        function simularReserva() {
+            const horarioSelect = document.getElementById('horarioDesejado');
+            const horario = horarioSelect.value;
+            
+            const resultadoDiv = document.getElementById('resultadoReserva');
+            const notificacaoDiv = document.getElementById('statusNotificacao');
+
+            // 1. Obter o Tempo de Espera Base (sem reserva)
+            const tempoBase = TEMPOS_BASE_ESPERA[horario] || 20; 
+
+            // 2. Encontrar a balsa com a menor fila (Política Otimizada)
+            const ferryOtimizado = ferrys.reduce((min, ferry) => {
+                // Considera apenas ferries operando ou atrasados, não em manutenção
+                if (ferry.status !== 'MANUTENCAO' && ferry.fila < min.fila) {
+                    return ferry;
+                }
+                // Se a fila for a mesma, prefere o que não está 'ATRASADO' (simulação de priorização)
+                if (ferry.status !== 'MANUTENCAO' && ferry.fila === min.fila && ferry.status === 'OPERANDO') {
+                    return ferry;
+                }
+                return min;
+            }, { fila: Infinity, nome: 'Nenhuma Balsa Disponível' });
+
+            if (ferryOtimizado.nome !== 'Nenhuma Balsa Disponível') {
+                
+                // 3. Calcular o Tempo de Espera Otimizado
+                const tempoFilaEmbarque = Math.round(ferryOtimizado.fila * TEMPO_EMBARQUE_POR_VEICULO);
+                const tempoEsperaReduzido = Math.round(tempoBase * FATOR_REDUCAO_ESPERA); 
+                const tempoEsperaOtimizado = tempoEsperaReduzido + tempoFilaEmbarque; 
+                const tempoEconomizado = tempoBase - tempoEsperaOtimizado;
+                const tipoHorario = (tempoBase === 90) ? 'Horário de Pico' : 'Horário Normal';
+
+                resultadoDiv.innerHTML = `
+                    <p class="text-xl text-green-700">✅ RESERVA CONFIRMADA!</p>
+                    <p class="mt-2 text-sm">Ferry Alocado: <span class="font-bold">${ferryOtimizado.nome}</span> (menor fila: ${ferryOtimizado.fila} veículos)</p>
+                    <p class="text-sm">Horário de Referência: <span class="font-bold">${horario}</span> - Tipo: ${tipoHorario}</p>
+                    
+                    <div class="mt-4 p-3 bg-white border border-green-300 rounded-lg shadow-inner">
+                        <p class="text-sm font-medium text-red-600">
+                            Tempo de Espera **Sem Reserva**: 
+                            <span class="font-bold text-lg">${tempoBase} min</span>
+                        </p>
+                        <p class="text-lg mt-1 font-semibold text-gray-700">
+                            Tempo de Espera **Com Reserva Otimizada**: 
+                            <span class="font-extrabold text-green-700">${tempoEsperaOtimizado} min</span> 
+                            <span class="text-xs text-gray-500">(sendo ${tempoFilaEmbarque} min de tempo de fila de embarque real)</span>
+                        </p>
+                        <p class="text-2xl font-extrabold text-blue-600 mt-2">
+                            ECONOMIA TOTAL: ${tempoEconomizado} minutos!
+                        </p>
+                    </div>
+                `;
+                notificacaoDiv.classList.remove('hidden');
+            } else {
+                 resultadoDiv.innerHTML = `
+                    <p class="text-xl text-red-700">❌ ERRO: Nenhuma balsa com vaga ou em operação.</p>
+                    <p class="mt-2 text-sm">Motivo: Todas as balsas estão cheias, em manutenção ou indisponíveis.</p>
+                `;
+                notificacaoDiv.classList.add('hidden');
+            }
+        }
+
+        function limparResultado() {
+            document.getElementById('resultadoReserva').innerHTML = 'Aguardando busca de vagas...';
+            document.getElementById('statusNotificacao').classList.add('hidden');
+        }
+
+        
+        function showModal(title, message) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalMessage').textContent = message;
+            document.getElementById('customModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').classList.add('hidden');
+        }
+        
+       
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFerries();
+        });
+    </script>
+</body>
+</html>
